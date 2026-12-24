@@ -102,7 +102,8 @@ h1 { font-size: clamp(46px, 4.4vw, 62px); font-weight: 730; line-height: 1.12; l
 .controls { justify-content: space-between; gap: 14px }
 .source, .exports { display: flex; gap: 9px }
 .controls button { white-space: nowrap }
-.with-take .pill { padding-inline: 9px; gap: 5px }
+.with-take { flex-wrap: wrap }
+.with-take .pill { padding-inline: 7px; gap: 5px }
 .pill, .download { border: 1px solid #ffffffb8; background: #ffffffa8; height: 44px; border-radius: 12px; padding-inline: 19px; color: #322c48; font-size: 14px; font-weight: 580; box-shadow: 0 1px 2px #57459208 }
 .download { width: 44px; padding: 0 }
 .download svg { width: 19px; height: 19px }
@@ -363,10 +364,7 @@ dialog p { font-size: 15px; line-height: 1.55; color: var(--muted); margin-botto
   .with-take .source .pill { padding: 0 4px }
 }
 @container (max-width: 335px) {
-  .with-take .source .pill { font-size: 11px; padding-inline: 2px }
-}
-@container (max-width: 291px) {
-  .with-take { flex-wrap: wrap; justify-content: flex-start }
+  .with-take { justify-content: flex-start }
   .with-take .source { flex-basis: 100% }
   .with-take .exports { width: 100% }
   .with-take .add-pad { flex: 1 }

@@ -185,12 +185,12 @@ test('a processed take can be used as a pad after the source is discarded', asyn
 
 test('a rejected replacement keeps the take and small screens fit all controls', async ({ page }) => {
   async function checkLayout() {
-    for (const width of [320, 360, 390, 740, 1060, 1160, 1366]) {
+    for (const width of [320, 360, 390, 409, 411, 740, 1060, 1160, 1260, 1366]) {
       await page.setViewportSize({ width, height: 810 })
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
       for (const selector of ['.source', '.controls', '.console', '.tuning']) {
         const overflow = await page.locator(selector).first().evaluate(el => el.scrollWidth - el.clientWidth)
-        expect(overflow).toBeLessThanOrEqual(1)
+        expect(overflow, `${selector} at ${width}px`).toBeLessThanOrEqual(1)
       }
     }
   }
