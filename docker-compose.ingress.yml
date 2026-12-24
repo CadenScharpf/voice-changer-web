@@ -1,0 +1,12 @@
+services:
+  gateway:
+    ports: !reset []
+    networks:
+      private: {}
+      ingress:
+        aliases: [voice-changer-gateway]
+
+networks:
+  ingress:
+    external: true
+    name: homelab-ingress

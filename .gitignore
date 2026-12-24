@@ -1,0 +1,17 @@
+node_modules/
+.pnpm-store/
+.turbo/
+.tanstack/
+.output/
+.nitro/
+dist/
+.env
+.env.*
+!.env.example
+!.env.production.example
+.deploy/
+.local/
+test-results/
+playwright-report/
+*.log
+.DS_Store

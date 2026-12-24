@@ -1,0 +1,21 @@
+{
+  "id": "voice-changer",
+  "repository": "CadenScharpf/voice-changer-web",
+  "productionBranch": "production",
+  "deploymentDirectory": "voice-changer-web",
+  "composeProject": "voice-changer",
+  "hostname": "voice-changer.cadenscharpf.com",
+  "upstream": { "alias": "voice-changer-gateway", "port": 80 },
+  "routeEnabled": false,
+  "deploymentEnabled": false,
+  "composeFiles": ["docker-compose.yml", "docker-compose.ingress.yml"],
+  "envFile": ".env.production",
+  "smokeContractVersion": 1,
+  "healthPath": "/health",
+  "proxyPolicy": {
+    "maxBodyBytes": 65536,
+    "readTimeoutSeconds": 60,
+    "websocket": false,
+    "visitorHeader": "none"
+  }
+}

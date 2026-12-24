@@ -1,0 +1,16 @@
+**/node_modules
+**/.pnpm-store
+**/.turbo
+**/.tanstack
+**/.output
+**/.nitro
+.git
+.github
+.devcontainer
+.env*
+.deploy
+.local
+test-results
+playwright-report
+*.log
+docs

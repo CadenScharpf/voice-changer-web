@@ -1,0 +1,11 @@
+{
+  "name": "VoiceChanger Docker Workspace",
+  "dockerComposeFile": ["../docker-compose.yml", "../docker-compose.dev.yml"],
+  "service": "workspace",
+  "runServices": ["workspace", "gateway"],
+  "workspaceFolder": "/app",
+  "overrideCommand": false,
+  "shutdownAction": "stopCompose",
+  "postCreateCommand": "pnpm install --frozen-lockfile",
+  "postStartCommand": "bash scripts/dev-startup.sh"
+}

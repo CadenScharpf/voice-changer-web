@@ -1,0 +1,29 @@
+services:
+  gateway:
+    depends_on: !override
+      workspace:
+        condition: service_started
+    environment:
+      WEB_UPSTREAM: workspace:3000
+    healthcheck:
+      disable: true
+
+  web:
+    profiles: [production]
+
+  workspace:
+    build:
+      context: .
+      target: workspace
+    init: true
+    volumes:
+      - .:/app
+      - pnpm-store:/app/.pnpm-store
+      - root-modules:/app/node_modules
+      - web-modules:/app/apps/web/node_modules
+    networks: [private]
+
+volumes:
+  pnpm-store:
+  root-modules:
+  web-modules:
