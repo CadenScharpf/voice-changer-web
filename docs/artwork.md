@@ -13,3 +13,5 @@ Top row, from left to right: 1. A mint teal and silver vintage studio microphone
 Middle row: 4. A bright tangerine orange portable retro FM radio with ivory trim, speaker grille, chrome knobs and little aerial. 5. Icy blue and turquoise snow capped mountain peaks, little alpine range. 6. A cheeky purple devil emoji head with two curved pointy purple horns and sly dark grin.
 Bottom row: 7. A glossy bright red and cream white cheer megaphone. 8. A cute bright gold yellow tiny songbird chick with orange beak and small wings out. 9. A compact purple and lavender 3D square music sampler drum pad controller with 3x3 brightly colored pastel rounded square pads and control knobs, tilted.
 All nine equal in visual weight. Clear silhouettes. High resolution with generous fully transparent space in between each row and each column.
+
+The About page uses the [Discord mark from Simple Icons](https://cdn.jsdelivr.net/npm/simple-icons@14.15.0/icons/discord.svg) in white and the [desktop preview screenshot](https://github.com/CadenScharpf/VoiceChanger/blob/main/docs/audition.png).

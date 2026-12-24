@@ -7,8 +7,11 @@ health=$("${request[@]}" "$base/health")
 grep -Fq '"status":"ok"' <<<"$health"
 grep -Fq '"app":"voice-changer-web"' <<<"$health"
 home=$("${request[@]}" "$base/")
-grep -Fq 'Voice effects' <<<"$home"
-grep -Fq 'Robot' <<<"$home"
+grep -Fq 'live on Discord' <<<"$home"
+grep -Fq 'Connect to Discord' <<<"$home"
+studio=$("${request[@]}" "$base/?tab=studio")
+grep -Fq 'Voice effects' <<<"$studio"
+grep -Fq 'Robot' <<<"$studio"
 board=$("${request[@]}" "$base/?tab=soundboard")
 grep -Fq 'VoiceChanger · Soundboard' <<<"$board"
 grep -Fq 'Sound pads' <<<"$board"
@@ -20,4 +23,4 @@ done
 for asset in art/robot.webp audio/sample.wav audio/Applause.wav; do
   "${request[@]}" "$base/$asset" --output /dev/null
 done
-echo 'Verified VoiceChanger readiness, studio, soundboard, client bundles and media.'
+echo 'Verified VoiceChanger readiness, About page, studio, soundboard, client bundles and media.'

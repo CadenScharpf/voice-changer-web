@@ -26,7 +26,7 @@ docker compose --env-file .env.example up -d --build --wait
 bash scripts/smoke-production.sh http://127.0.0.1:18450
 ```
 
-Open [Voice studio](http://127.0.0.1:18450) or [Soundboard](http://127.0.0.1:18450/?tab=soundboard). Stop the local stack with `docker compose --env-file .env.example down`. Run shell scripts with Git Bash on Windows.
+Open [About](http://127.0.0.1:18450), [Voice studio](http://127.0.0.1:18450/?tab=studio), or [Soundboard](http://127.0.0.1:18450/?tab=soundboard). Stop the local stack with `docker compose --env-file .env.example down`. Run shell scripts with Git Bash on Windows.
 
 For native development, install Node 24 and pnpm 11.25.0. Run `pnpm install --frozen-lockfile` and `pnpm dev`, then open [Vite on port 3000](http://localhost:3000).
 

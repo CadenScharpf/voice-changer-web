@@ -8,7 +8,7 @@ function button(page: Page, name: string) {
 
 test.beforeEach(async ({ page }) => {
   page.on('pageerror', error => { throw error })
-  await page.goto('/')
+  await page.goto('/?tab=studio')
   await expect(button(page, 'Play')).toBeEnabled()
 })
 
