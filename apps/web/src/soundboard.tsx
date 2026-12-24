@@ -8,11 +8,28 @@ import { RATE } from './audio/effects'
 const starters = ['Applause', 'Buzzer', 'Spring']
 const icons = [HandMetal, BellRing, Waves]
 
-type Pad = { name: string, audio?: AudioBuffer }
+type Pad = { name: string, audio?: AudioBuffer, pending?: boolean }
 
-export function Soundboard({ active }: { active: boolean }) {
+export function usePadBank() {
   const [pads, setPads] = useState<(Pad | null)[]>(() =>
     Array.from({ length: 9 }, (_, i) => starters[i] ? { name: starters[i] } : null))
+
+  function setPad(index: number, value: Pad | null) {
+    setPads(old => old.map((pad, i) => i === index ? value : pad))
+  }
+
+  function store(index: number, name: string, samples: Float32Array<ArrayBuffer>) {
+    const audio = new AudioBuffer({ length: samples.length, numberOfChannels: 1, sampleRate: RATE })
+    audio.copyToChannel(samples, 0)
+    setPad(index, { name, audio })
+  }
+
+  return { pads, setPad, store }
+}
+export type PadBank = ReturnType<typeof usePadBank>
+
+export function Soundboard({ active, bank }: { active: boolean, bank: PadBank }) {
+  const { pads, setPad, store } = bank
   const [volume, setVolume] = useState(75)
   const [playing, setPlaying] = useState<number[]>([])
   const [error, setError] = useState('')
@@ -40,6 +57,7 @@ export function Soundboard({ active }: { active: boolean }) {
 
   async function trigger(index: number) {
     const pad = pads[index]
+    if (pad?.pending) return
     setError('')
     if (!pad) {
       target.current = index
@@ -80,12 +98,13 @@ export function Soundboard({ active }: { active: boolean }) {
   }
 
   async function add(file: File, index: number) {
+    // Reserve this slot even if the user returns to the studio while decoding.
+    setPad(index, { name: 'Loading…', pending: true })
     try {
       const { samples } = await decode(file, file.name)
-      const audio = new AudioBuffer({ length: samples.length, numberOfChannels: 1, sampleRate: RATE })
-      audio.copyToChannel(samples, 0)
-      setPads(old => old.map((pad, i) => i === index ? { name: file.name, audio } : pad))
+      store(index, file.name, samples)
     } catch (e) {
+      setPad(index, null)
       setError(e instanceof Error ? e.message : 'Could not load that clip.')
     }
   }
@@ -137,13 +156,13 @@ export function Soundboard({ active }: { active: boolean }) {
       {pads.map((pad, i) => {
         const Icon = pad ? icons[i] ?? AudioLines : Plus
         return <div className="pad" key={i}>
-          <button className={pad ? 'has-sound' : 'empty'} aria-pressed={playing.includes(i)}
+          <button className={pad ? 'has-sound' : 'empty'} disabled={pad?.pending} aria-pressed={playing.includes(i)}
             aria-label={pad ? pad.name : 'Add clip to pad ' + (i + 1)} onClick={() => trigger(i)}>
             <kbd>{i + 1}</kbd><Icon /><span>{pad?.name ?? 'Add clip'}</span>
           </button>
-          {i >= 3 && pad && <button className="icon remove" aria-label={'Remove ' + pad.name} onClick={() => {
+          {i >= 3 && pad && !pad.pending && <button className="icon remove" aria-label={'Remove ' + pad.name} onClick={() => {
             stop(i)
-            setPads(old => old.map((p, n) => n === i ? null : p))
+            setPad(i, null)
           }}><Trash2 /></button>}
         </div>
       })}

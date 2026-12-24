@@ -15,6 +15,15 @@ export type Preset = (typeof presets)[number]
 export const defaults = { pitch: 0, mix: 100, volume: 100 }
 export type Tuning = typeof defaults
 
+// The pitch shifter limits the combined preset offset and user adjustment.
+export function pitchRange(preset: Preset) {
+  return { min: Math.max(-12, -12 - preset.offset), max: Math.min(12, 12 - preset.offset) }
+}
+
+export function isDry(preset: Preset, tuning: Tuning) {
+  return tuning.mix === 0 || (preset.id === 'high' && preset.offset + tuning.pitch === 0)
+}
+
 // Resample for pitch, then overlap short grains at a fixed stride to preserve
 // timing. Match every new grain to the previous tail to avoid phase jumps.
 export function shiftPitch(input: Float32Array, semitones: number) {
@@ -121,6 +130,18 @@ export function render(input: Float32Array, preset: Preset, pitch: number) {
   return output
 }
 
+// A pad is a copy of the audible mix at the time it was added. Share the
+// same gain and clipping rules with WAV export, without encoding a file.
+export function mixAudio(dry: Float32Array, wet: Float32Array, tuning: Tuning) {
+  const mix = tuning.mix / 100
+  const output = new Float32Array(dry.length)
+  for (let i = 0; i < dry.length; i++) {
+    const sample = (dry[i] * (1 - mix) + wet[i] * mix) * tuning.volume / 100
+    output[i] = Math.max(-1, Math.min(1, sample))
+  }
+  return output
+}
+
 export function makeWav(dry: Float32Array, wet: Float32Array, tuning: Tuning) {
   const bytes = new ArrayBuffer(44 + dry.length * 2)
   const view = new DataView(bytes)
@@ -139,10 +160,9 @@ export function makeWav(dry: Float32Array, wet: Float32Array, tuning: Tuning) {
   view.setUint16(34, 16, true)
   word(36, 'data')
   view.setUint32(40, bytes.byteLength - 44, true)
-  const mix = tuning.mix / 100
-  for (let i = 0; i < dry.length; i++) {
-    const sample = (dry[i] * (1 - mix) + wet[i] * mix) * tuning.volume / 100
-    view.setInt16(44 + i * 2, Math.round(32767 * Math.max(-1, Math.min(1, sample))), true)
+  const samples = mixAudio(dry, wet, tuning)
+  for (let i = 0; i < samples.length; i++) {
+    view.setInt16(44 + i * 2, Math.round(32767 * samples[i]), true)
   }
   return bytes
 }

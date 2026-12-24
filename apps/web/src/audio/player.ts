@@ -99,10 +99,15 @@ export class Player {
     this.offset = 0
   }
 
-  dispose() {
+  clear() {
     this.stop()
+    this.buffers = []
+    this.duration = 0
+  }
+
+  dispose() {
+    this.clear()
     void this.context?.close()
     this.context = undefined
-    this.buffers = []
   }
 }

@@ -1,10 +1,19 @@
-# VoiceChanger web demo
+# VoiceChanger web demo 0.2.0
 
 ![Voice studio with the Robot preset, playable sample and voice controls](docs/studio.png)
 
-An interactive browser demo of [VoiceChanger for Windows](https://github.com/CadenScharpf/VoiceChanger). Play the sample, record up to 30 seconds, or choose a local audio file up to 20 MB and 30 seconds. Select a voice, adjust pitch, mix and volume, compare with the original, and download the result as mono 48 kHz WAV. The soundboard supports keys 1–9, up to four overlapping sounds and Escape to stop.
+An interactive browser demo of [VoiceChanger for Windows](https://github.com/CadenScharpf/VoiceChanger). Play the sample, record up to 30 seconds, or choose a local audio file up to 20 MB and 30 seconds. Download the result as a mono 48 kHz WAV or add it directly to the soundboard.
 
-All audio processing happens on the visitor’s device. Audio files, recordings and custom pads stay in browser memory until the page closes or reloads. Microphone capture requires HTTPS or localhost and starts on request. The browser presets approximate the desktop effects in a Web Worker. Live Discord routing, global shortcuts and local RVC models are Windows app features.
+## Try the same phrase with different voices
+
+1. Choose **Record** or **Upload**, then switch between **Sample** and **My clip**. The latest successful recording or upload replaces My clip. A cancelled recording or invalid file leaves the previous clip available.
+2. Select an effect and adjust pitch, mix and volume. Each effect remembers its adjustments while the page is open. The pitch slider accounts for the preset’s built-in shift so the total stays between −12 and +12 semitones. At 0% mix, the original voice passes through.
+3. Loop the clip and press **O** to switch between the effect and the original at the same playback position. Use **Save tuning** to name a combination of effect and settings, then choose a number from **1–9**. Press that number in Voice studio or tap the [saved tuning below the sliders](docs/mobile.png) to apply it to any clip. You can save multiple variations of the same effect.
+4. Choose **Add to board** to copy the current mix into the first empty pad. When **Hear original** is on, both the pad and WAV use the original voice at the selected volume. In Soundboard, **1–9** play pads and **Escape** stops them. Up to four sounds can play together.
+
+All audio processing happens on the visitor’s device. **Discard clip** removes My clip from Voice studio. Copies on the board stay until removed separately. Reloading or closing the page clears recordings, uploads and custom pads. Only named tunings and their shortcuts are saved in local browser storage. Microphone capture requires HTTPS or localhost and starts on request.
+
+The browser presets approximate the desktop effects in a Web Worker. Live Discord routing, the game overlay, global shortcuts and local RVC models are Windows app features.
 
 The sample is an original spoken line generated with Sound, downmixed to mono. Applause, Buzzer and Spring come from the desktop app’s [starter pads](https://github.com/CadenScharpf/VoiceChanger/tree/b4383efaff8c0adb8dcbdad74de84138ba625735/assets/pads). See the [artwork notes](docs/artwork.md) for the ImageGen prompts.
 

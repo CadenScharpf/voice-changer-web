@@ -56,7 +56,7 @@ main { padding-top: 36px }
   box-shadow: inset 0 0 0 1px #7566cf0c;
 }
 .hero.dragging { outline: 3px dashed var(--accent); outline-offset: -8px }
-.console { width: 57%; min-width: 0 }
+.console { width: 57%; min-width: 0; container-type: inline-size }
 .effect-heading { display: flex; align-items: center; gap: 22px }
 h1 { font-size: clamp(46px, 4.4vw, 62px); font-weight: 730; line-height: 1.12; letter-spacing: -.058em; color: #211a3d }
 .arrows { gap: 8px; margin-top: 6px }
@@ -64,6 +64,7 @@ h1 { font-size: clamp(46px, 4.4vw, 62px); font-weight: 730; line-height: 1.12; l
 .arrows button { background: #ffffff82; border: 1px solid #ffffff80; color: #3a325a }
 .arrows svg { width: 19px; height: 19px; stroke-width: 2.2 }
 .detail { margin-top: 7px; font-size: 17px; line-height: 1.5; color: #575072; letter-spacing: -.02em }
+.detail.dry { color: #803251; font-weight: 570 }
 .artwork { position: absolute; inset: 0 0 0 auto; width: 41%; height: 100%; pointer-events: none; z-index: -1 }
 .illustration { position: absolute; width: 75%; height: 88%; top: 6%; left: 10%; display: grid; place-items: center }
 .illustration:before { content: ''; position: absolute; background: radial-gradient(closest-side,#6d49b958,transparent); width: 63%; height: 10%; bottom: -1%; left: 17%; filter: blur(6px) }
@@ -99,13 +100,17 @@ h1 { font-size: clamp(46px, 4.4vw, 62px); font-weight: 730; line-height: 1.12; l
 .loop svg { width: 21px; height: 21px }
 .loop[aria-pressed=true] { color: #6335df; background: #ffffff99 }
 .controls { justify-content: space-between; gap: 14px }
-.source { gap: 10px }
+.source, .exports { display: flex; gap: 9px }
+.controls button { white-space: nowrap }
+.with-take .pill { padding-inline: 9px; gap: 5px }
 .pill, .download { border: 1px solid #ffffffb8; background: #ffffffa8; height: 44px; border-radius: 12px; padding-inline: 19px; color: #322c48; font-size: 14px; font-weight: 580; box-shadow: 0 1px 2px #57459208 }
 .download { width: 44px; padding: 0 }
 .download svg { width: 19px; height: 19px }
 .sample[aria-pressed=true] { background: white; color: #6035d8; box-shadow: 0 2px 6px #43348510 }
 .hero .icon:hover, .pill:not(:disabled):hover { background: white; color: var(--accent); box-shadow: 0 1px 7px #412ea11a }
-.filename { position: absolute; bottom: 13px; display: flex; gap: 6px; color: #514580; font-size: 13px; max-width: 55% }
+.filename { display: flex; align-items: center; gap: 7px; color: #514580; font-size: 13px; margin-top: 12px }
+.filename button { flex-shrink: 0; gap: 4px; min-height: 28px; margin-left: auto; font-size: 12px; font-weight: 560 }
+.filename button:hover { color: #a12646 }
 .filename svg { width: 15px; height: 15px }
 .filename span, .pad span { text-overflow: ellipsis; white-space: nowrap; overflow: hidden }
 .capture { min-height: 186px; gap: 16px; font-size: 14px; font-weight: 600; flex-wrap: wrap; align-content: center }
@@ -113,11 +118,14 @@ h1 { font-size: clamp(46px, 4.4vw, 62px); font-weight: 730; line-height: 1.12; l
 .stop, .cancel { border-radius: 12px; padding: 12px 15px; background: white }
 .stop { background: #ce3453; color: white }
 .notice { padding: 12px 20px; display: flex; gap: 10px; align-items: center; justify-content: space-between; background: #fff0ee; color: #971944; margin-top: 15px; border-radius: 15px; font-size: 14px }
+.added { background: #ede9ff; color: #47357f; padding-block: 7px; line-height: 1.55 }
+.added a { text-decoration: underline; text-underline-offset: 3px; font-weight: 580; margin-left: .35em }
 .section-head, .tune-head, footer { display: flex; align-items: center; justify-content: space-between }
 .section-head { margin: 36px 0 19px; font-size: 14px; color: var(--muted) }
 h2 { font-size: 25px; font-weight: 690; color: var(--ink); letter-spacing: -.043em; line-height: 1.35 }
 .actions { gap: 23px; font-weight: 520; font-size: 14px }
 .actions button { min-height: 36px; white-space: nowrap }
+.actions kbd, .snapshot kbd { font: 550 12px Inter, sans-serif; padding: 2px 5px; border: 1px solid #dedbe9; background: #f7f6fc; border-radius: 5px; color: #69647d }
 .switch { width: 34px; height: 20px; border-radius: 12px; padding: 3px; background: #cdccd9; transition: background .18s }
 .switch:before { content: ''; display: block; background: white; width: 14px; height: 14px; border-radius: 50%; transition: translate .18s; box-shadow: 0 1px 3px #2221 }
 [aria-checked=true] .switch { background: var(--accent) }
@@ -134,15 +142,37 @@ h2 { font-size: 25px; font-weight: 690; color: var(--ink); letter-spacing: -.043
 .tick { position: absolute; top: 9px; right: 9px; background: var(--accent); border-radius: 50%; width: 18px; height: 18px; color: white; display: none; place-items: center }
 .tick svg { width: 12px; height: 12px; stroke-width: 3.5 }
 .effect[aria-pressed=true] .tick { display: grid }
-.tuning { margin-top: 30px; padding: 24px 30px 27px; border-radius: 21px }
-.tune-head h2 { font-size: 19px; letter-spacing: -.035em; gap: 10px }
+.tuning { display: grid; grid-template-columns: 1fr auto auto; column-gap: 20px; margin-top: 30px; padding: 24px 30px 27px; border-radius: 21px }
+.tune-head, .library { display: contents }
+.tune-head h2 { justify-self: start; font-size: 19px; letter-spacing: -.035em; gap: 10px }
 .tune-head h2 svg { color: var(--accent); width: 20px; height: 20px; stroke-width: 2.1 }
-.reset { font-size: 13px; font-weight: 550; color: var(--muted); gap: 6px }
-.reset svg { width: 15px; height: 15px }
-.sliders { margin-top: 23px; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5.5% }
+.reset, .save-tuning { font-size: 13px; font-weight: 550; color: var(--muted); gap: 6px; min-height: 30px }
+.reset { grid-column: 3 }
+.reset svg, .save-tuning svg { width: 15px; height: 15px }
+.save-tuning { grid-area: 1 / 2; color: var(--accent) }
+.save-tuning:hover { color: #311794 }
+.sliders, .saved, .library > p { grid-column: 1 / -1 }
+.sliders { margin-top: 21px; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5.5% }
+.saved { display: flex; flex-wrap: wrap; gap: 10px; border-top: 1px solid var(--line); margin-top: 21px; padding-top: 19px }
+.snapshot { max-width: 100%; display: flex; align-items: center; border-radius: 12px; border: 1px solid var(--line); background: #fbfaff; font-size: 13px; font-weight: 570 }
+.snapshot:has([aria-pressed=true]) { background: #f0edff; border-color: #a995ff; color: #5531ca }
+.snapshot button:first-child { padding: 8px 3px 8px 11px; min-width: 0 }
+.snapshot img { width: 24px; height: 24px; object-fit: contain }
+.snapshot span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.snapshot .icon, .library > p { color: var(--muted) }
+.snapshot .icon:hover { color: #a12646 }
+.snapshot .icon svg { width: 15px }
+.library > p { font-size: 13px; margin-top: 14px }
+.fields { display: flex; gap: 15px; margin-block: 16px }
+.fields label { display: grid; gap: 7px; font-size: 14px; font-weight: 550 }
+.fields label:first-child { min-width: 0; flex: 1 }
+.fields input, .fields select { font: 400 16px Inter, sans-serif; padding: 11px 12px; min-width: 0; width: 100%; color: var(--ink); background: #f9f8fd; border-radius: 10px; border: 1px solid #dfdcec }
+.library [role=alert] { color: #a12646 }
+.library form .windows { background: var(--accent); width: 100% }
 .slider { min-width: 0; display: block }
 .slider span { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 540; letter-spacing: -.02em }
 output { font-size: 13px; color: #6942dd; font-weight: 600; font-variant-numeric: tabular-nums }
+output small { font-size: 12px; font-weight: 480; color: var(--muted) }
 .slider input { display: block; appearance: none; width: 100%; margin: 8px 0 0; cursor: pointer; height: 20px; background: transparent; --track: linear-gradient(90deg, #7952ed var(--fill), #e9e7f1 var(--fill)) }
 .slider input::-webkit-slider-runnable-track { background: var(--track); height: 5px; border-radius: 5px }
 .slider input::-moz-range-track { background: var(--track); height: 5px; border-radius: 5px }
@@ -241,7 +271,7 @@ dialog p { font-size: 15px; line-height: 1.55; color: var(--muted); margin-botto
   .console { width: 100% }
   .effect-heading { flex-direction: column; align-items: start; gap: 8px }
   .effect-heading h1, .board h1 { font-size: clamp(32px,7.8vw,43px) }
-  .arrows { position: absolute; top: 126px; left: 5.5%; margin: 0; gap: 8px }
+  .arrows { position: absolute; top: 137px; left: 5.5%; margin: 0; gap: 8px }
   .arrows button { width: 32px; height: 32px }
   .detail { font-size: 14px; margin-top: 8px; max-width: 53%; text-wrap: balance; line-height: 1.45; min-height: 86px }
   .artwork { width: 48%; height: 180px; top: 4px }
@@ -262,7 +292,8 @@ dialog p { font-size: 15px; line-height: 1.55; color: var(--muted); margin-botto
   .source .pill { padding: 0 4px; flex: 1 }
   .download { width: 40px }
   .controls { gap: 7px }
-  .filename { bottom: 7px; max-width: 90%; font-size: 12px }
+  .filename { font-size: 12px }
+  .actions kbd { display: none }
   .effects-grid { gap: 9px }
   .effect { font-size: 12px; padding-block: 17px 13px }
   .effect img { width: 62% }
@@ -274,7 +305,10 @@ dialog p { font-size: 15px; line-height: 1.55; color: var(--muted); margin-botto
   .actions button { gap: 6px }
   .shuffle { padding: 0; width: 36px; font-size: 0; gap: 0!important }
   .sliders { grid-template-columns: auto; gap: 17px; margin-top: 19px }
-  .tuning { padding: 20px; margin-top: 20px; border-radius: 18px }
+  .tuning { padding: 20px; margin-top: 20px; border-radius: 18px; column-gap: 12px }
+  .tune-head h2 { font-size: 17px; gap: 6px }
+  .reset, .save-tuning { font-size: 12px; gap: 4px }
+  dialog section { padding: 24px }
   footer { gap: 9px; font-size: 12px; flex-wrap: wrap; padding-block: 24px }
   .board { min-height: 0 }
   .board h1 { font-size: clamp(26px,6.9vw,40px) }
@@ -297,7 +331,7 @@ dialog p { font-size: 15px; line-height: 1.55; color: var(--muted); margin-botto
   .detail { font-size: 13px; max-width: 55% }
   .actions { gap: 8px }
   .switch { scale: .9 }
-  .arrows { top: 115px }
+  .arrows { top: 130px }
   .player { margin-top: 21px }
   footer { flex-direction: column }
 }
@@ -310,6 +344,33 @@ dialog p { font-size: 15px; line-height: 1.55; color: var(--muted); margin-botto
   .section-head h2 { font-size: 18px }
   .actions { gap: 6px; font-size: 11px }
   .effect-heading h1 { font-size: 28px }
+  .tune-head h2 svg, .reset svg { display: none }
+  .tuning { padding-inline: 15px }
+}
+@container (max-width: 590px) {
+  .add-pad, .with-take .add-pad { width: 44px; padding: 0 }
+  .add-pad span { display: none }
+}
+@container (max-width: 530px) {
+  .exports { gap: 7px }
+  .with-take .source svg { display: none }
+}
+@container (max-width: 420px) {
+  .source, .exports, .controls { gap: 5px }
+  .add-pad, .with-take .add-pad, .download { width: 38px }
+}
+@container (max-width: 374px) {
+  .with-take .source .pill { padding: 0 4px }
+}
+@container (max-width: 335px) {
+  .with-take .source .pill { font-size: 11px; padding-inline: 2px }
+}
+@container (max-width: 291px) {
+  .with-take { flex-wrap: wrap; justify-content: flex-start }
+  .with-take .source { flex-basis: 100% }
+  .with-take .exports { width: 100% }
+  .with-take .add-pad { flex: 1 }
+  .with-take .add-pad span { display: inline }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *:before, *:after { transition: none!important; animation: none!important }

@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useRef } from 'react'
 import { ArrowUpRight, AudioLines, LayoutGrid, LockKeyhole, X } from 'lucide-react'
 import { Studio } from '../studio'
-import { Soundboard } from '../soundboard'
+import { Soundboard, usePadBank } from '../soundboard'
 
 export const Route = createFileRoute('/')({
   validateSearch: (search: Record<string, unknown>): { tab?: 'soundboard' } =>
@@ -24,6 +24,7 @@ function Windows() {
 function App() {
   const board = Route.useSearch().tab === 'soundboard'
   const dialog = useRef<HTMLDialogElement>(null)
+  const bank = usePadBank()
   return <>
     <header className="top">
       <div className="shell top-inner">
@@ -49,8 +50,8 @@ function App() {
       </div>
     </header>
     <main className="shell">
-      <Studio active={!board} />
-      <Soundboard active={board} />
+      <Studio active={!board} bank={bank} />
+      <Soundboard active={board} bank={bank} />
     </main>
     <footer className="shell">
       <span><LockKeyhole />Audio stays on your device</span>
@@ -61,8 +62,9 @@ function App() {
         <button className="icon close" aria-label="Close" onClick={() => dialog.current?.close()}><X /></button>
         <img src="/art/natural.webp" width="78" height="78" alt="" />
         <h2 id="desktop-heading">VoiceChanger for Windows</h2>
-        <p>Change your voice live in Discord, trigger sounds with keyboard shortcuts, and import local AI voice models.</p>
-        <p>The Windows 11 preview runs from source with Python 3.12. The setup guide covers installation and virtual audio routing.</p>
+        <p>Open <strong>Discord setup</strong> to connect your mic. Choose <strong>Preview</strong> and try a voice privately, then select <strong>Apply voice</strong> or <strong>Cancel</strong>.</p>
+        <p>The Windows app also supports local AI voices, global shortcuts and an in-game overlay. This browser demo works on clips and keeps its shortcuts in this tab.</p>
+        <p>The Windows 11 preview runs from source with Python 3.12.</p>
         <a className="windows" href={github + '#run-from-source'} target="_blank" rel="noreferrer">Open setup guide <ArrowUpRight /></a>
       </section>
     </dialog>

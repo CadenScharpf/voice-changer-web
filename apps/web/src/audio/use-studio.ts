@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { decode, getSample, type Clip } from './clip'
-import { defaults, makeWav, presets } from './effects'
+import { defaults, isDry, makeWav, mixAudio, presets, type Preset, type Tuning } from './effects'
 import { Player } from './player'
 import { useRecorder } from './use-recorder'
 
@@ -8,8 +8,9 @@ export function useStudio(active: boolean) {
   const [player] = useState(() => new Player())
   const [clip, setClip] = useState<Clip>()
   const [sample, setSample] = useState<Clip>()
+  const [take, setTake] = useState<Clip>()
   const [effect, setEffect] = useState(0)
-  const [tuning, setTuning] = useState(defaults)
+  const [tunings, setTunings] = useState<Partial<Record<Preset['id'], Tuning>>>({})
   const [original, setOriginal] = useState(false)
   const [loop, setLoop] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -19,10 +20,25 @@ export function useStudio(active: boolean) {
   const [processed, setProcessed] = useState<{
     input: Clip, effect: number, pitch: number, samples: Float32Array<ArrayBuffer>
   }>()
+  // Keep the two most recent renders for fast comparisons on the same
+  // phrase. Replacing or discarding the clip drops both cached versions.
+  const renders = useMemo(() => new Map<string, Float32Array<ArrayBuffer>>(), [clip])
   const request = useRef(0)
   const recorder = useRecorder(blob => load(() => decode(blob, 'Recording')), setError)
   const recording = recorder.status !== 'idle'
   const preset = presets[effect]
+  const tuning = tunings[preset.id] ?? defaults
+  const dry = original || isDry(preset, tuning)
+  const mixSettings = original ? { ...tuning, mix: 0 } : tuning
+  function setTuning(next: Tuning) {
+    setTunings(previous => ({ ...previous, [preset.id]: next }))
+  }
+  function choose(index: number, saved?: Tuning) {
+    const next = (index + presets.length) % presets.length
+    if (saved) setTunings(previous => ({ ...previous, [presets[next].id]: saved }))
+    setOriginal(false)
+    setEffect(next)
+  }
   const ready = processed && processed.input === clip && processed.pitch === tuning.pitch
     && processed.effect === effect && !loading && !recording
 
@@ -30,6 +46,16 @@ export function useStudio(active: boolean) {
     player.pause()
     setPlaying(false)
     setPosition(player.position)
+  }
+
+  function selectClip(next?: Clip) {
+    if (clip === next) return
+    player.clear()
+    setPlaying(false)
+    setPosition(0)
+    setProcessed(undefined)
+    setClip(next)
+    setError('')
   }
 
   async function load(read: () => Promise<Clip>, isSample = false) {
@@ -40,10 +66,9 @@ export function useStudio(active: boolean) {
     try {
       const next = await read()
       if (id !== request.current) return
-      player.stop()
-      setPosition(0)
-      setClip(next)
+      selectClip(next)
       if (isSample) setSample(next)
+      else setTake(next)
     } catch (e) {
       if (id === request.current) setError(e instanceof Error ? e.message : 'Unable to load audio.')
     } finally {
@@ -72,20 +97,30 @@ export function useStudio(active: boolean) {
 
   useEffect(() => {
     if (!clip) return
+    const key = preset.id + '/' + tuning.pitch
+    const useRender = (samples: Float32Array<ArrayBuffer>) => {
+      renders.delete(key)
+      renders.set(key, samples)
+      if (renders.size > 2) renders.delete(renders.keys().next().value!)
+      player.load(clip.samples, samples)
+      setProcessed({ input: clip, effect, pitch: tuning.pitch, samples })
+    }
+    const cached = renders.get(key)
+    if (cached) return useRender(cached)
     // Terminate obsolete work when scrubbing pitch or switching presets.
     const worker = new Worker(new URL('./render.worker.ts', import.meta.url), { type: 'module' })
     worker.onmessage = ({ data }: MessageEvent<Float32Array<ArrayBuffer>>) => {
-      player.load(clip.samples, data)
-      setProcessed({ input: clip, effect, pitch: tuning.pitch, samples: data })
+      useRender(data)
       worker.terminate()
     }
     worker.onerror = () => {
+      worker.terminate()
       pause()
       setError('Could not apply the effect. Try another preset or reload the page.')
     }
     worker.postMessage({ samples: clip.samples, preset, pitch: tuning.pitch })
     return () => worker.terminate()
-  }, [player, clip, effect, preset, tuning.pitch])
+  }, [player, clip, effect, preset, tuning.pitch, renders])
 
   useEffect(() => player.setLevels(tuning, original), [player, tuning, original])
   useEffect(() => player.setLoop(loop), [player, loop])
@@ -109,21 +144,21 @@ export function useStudio(active: boolean) {
 
   function save() {
     if (!ready || !clip) return
-    const data = makeWav(clip.samples, processed.samples, { ...tuning, mix: original ? 0 : tuning.mix })
+    const data = makeWav(clip.samples, processed.samples, mixSettings)
     const url = URL.createObjectURL(new Blob([data], { type: 'audio/wav' }))
     const anchor = document.createElement('a')
     anchor.href = url
-    anchor.download = 'voicechanger-' + (original ? 'original' : preset.id) + '.wav'
+    anchor.download = 'voicechanger-' + (dry ? 'original' : preset.id) + '.wav'
     anchor.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   return {
-    clip, isSample: !!clip && clip === sample, playing, position, loop, setLoop, tuning, setTuning, original, setOriginal,
+    clip, isSample: !!clip && clip === sample, take, playing, position, loop, setLoop, tuning, setTuning,
+    original, setOriginal, dry, choose,
     error, setError, preset, ready, loading, toggle, save, recorder, recording,
-    choose(index: number) {
-      setOriginal(false)
-      setEffect((index + presets.length) % presets.length)
+    renderMix() {
+      if (ready && clip) return mixAudio(clip.samples, processed.samples, mixSettings)
     },
     seek(seconds: number) {
       player.seek(seconds)
@@ -134,7 +169,13 @@ export function useStudio(active: boolean) {
       setError('')
       void recorder.record()
     },
-    useSample: () => load(sample ? async () => sample : getSample, true),
+    selectSample: () => sample ? selectClip(sample) : load(getSample, true),
+    selectTake: () => selectClip(take),
+    discard() {
+      setTake(undefined)
+      selectClip(sample)
+      if (!sample) void load(getSample, true)
+    },
     upload: (file: File) => load(() => decode(file, file.name)),
   }
 }

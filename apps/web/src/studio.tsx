@@ -1,23 +1,31 @@
-import { useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Link } from '@tanstack/react-router'
 import {
   ArrowUpFromLine, AudioLines, Check, ChevronLeft, ChevronRight, Download, FileAudio,
-  LoaderCircle, Mic, Pause, Play, Repeat, RotateCcw, Shuffle, SlidersHorizontal,
-  Square, X,
+  LayoutGridPlus, LoaderCircle, Mic, Pause, Play, Repeat, RotateCcw, Shuffle, SlidersHorizontal,
+  Square, Trash2, X,
 } from 'lucide-react'
-import { defaults, presets, RATE } from './audio/effects'
+import { defaults, pitchRange, presets, RATE } from './audio/effects'
 import { useStudio } from './audio/use-studio'
 import { Artwork } from './artwork'
+import { SavedTunings } from './saved-tunings'
+import type { PadBank } from './soundboard'
 
 function time(value: number) {
   return '0:' + String(Math.floor(value)).padStart(2, '0')
 }
 
-export function Slider({ label, value, min = 0, max, unit, onChange }: {
-  label: string, value: number, min?: number, max: number, unit: string, onChange: (v: number) => void
+function signed(value: number) {
+  return (value > 0 ? '+' : '') + value
+}
+
+export function Slider({ label, value, min = 0, max, unit, hint, onChange }: {
+  label: string, value: number, min?: number, max: number, unit: string, hint?: string, onChange: (v: number) => void
 }) {
+  const text = (min < 0 ? signed(value) : value) + unit
   return <label className="slider">
-    <span>{label}<output>{value > 0 && min < 0 ? '+' : ''}{value}{unit}</output></span>
-    <input type="range" aria-label={label} min={min} max={max} value={value}
+    <span>{label}<output>{text}{hint && <small> · {hint}</small>}</output></span>
+    <input type="range" aria-label={label} aria-valuetext={hint ? text + ', ' + hint : text} min={min} max={max} value={value}
       onChange={e => onChange(e.target.valueAsNumber)}
       style={{ '--fill': ((value - min) / (max - min) * 100) + '%' } as CSSProperties} />
   </label>
@@ -29,15 +37,30 @@ export function Notice({ message, dismiss }: { message: string, dismiss: () => v
   </div> : null
 }
 
-export function Studio({ active }: { active: boolean }) {
+export function Studio({ active, bank }: { active: boolean, bank: PadBank }) {
   const studio = useStudio(active)
   const { preset, choose, clip, position, playing, toggle, tuning, setTuning, original,
     setOriginal, ready, recording, recorder, loading, loop, setLoop } = studio
   const index = presets.indexOf(preset)
   const file = useRef<HTMLInputElement>(null)
+  const discardDialog = useRef<HTMLDialogElement>(null)
   const [dragging, setDragging] = useState(false)
+  const [padNotice, setPadNotice] = useState('')
+  useEffect(() => {
+    if (!active) setPadNotice('')
+  }, [active])
   const duration = clip ? clip.samples.length / RATE : 8
-  const display = original ? { name: 'Original', id: 'natural', detail: 'Your clip without any voice effects.' } : preset
+  const display = original ? { name: 'Original', id: 'natural' } : preset
+  const compare = () => setOriginal(value => !value)
+  function addToBoard() {
+    const slot = bank.pads.indexOf(null)
+    if (slot < 0) return setPadNotice('All pads are full. Remove a clip to make room.')
+    const mix = studio.renderMix()
+    if (!mix || !clip) return
+    const voice = studio.dry ? 'Original' : preset.name
+    bank.store(slot, voice + ' · ' + clip.name, mix)
+    setPadNotice(voice + ' added to pad ' + (slot + 1) + '.')
+  }
 
   return <div hidden={!active}>
     <section className={'hero ' + display.id + (dragging ? ' dragging' : '')}
@@ -58,7 +81,9 @@ export function Studio({ active }: { active: boolean }) {
             <button className="icon" aria-label="Next effect" onClick={() => choose(index + 1)}><ChevronRight /></button>
           </div>
         </div>
-        <p className="detail">{display.detail}</p>
+        <p className={'detail' + (studio.dry ? ' dry' : '')} aria-live="polite">
+          {studio.dry ? 'Original voice in preview, WAV and new pads.' : preset.detail}
+        </p>
         {recording ? <div className="capture">
           <div role="status"><Mic />
             {recorder.status === 'requesting' ? 'Waiting for microphone access…'
@@ -84,9 +109,10 @@ export function Studio({ active }: { active: boolean }) {
             </div>
             <button title="Loop playback" aria-label="Loop playback" className="icon loop" aria-pressed={loop} onClick={() => setLoop(!loop)}><Repeat /></button>
           </div>
-          <div className="controls">
+          <div className={'controls' + (studio.take ? ' with-take' : '')}>
             <div className="source">
-              <button className="pill sample" title="Load the sample voice" disabled={loading} aria-pressed={studio.isSample} onClick={studio.useSample}><AudioLines />Sample</button>
+              <button className="pill sample" title="Load the sample voice" disabled={loading} aria-pressed={studio.isSample} onClick={studio.selectSample}><AudioLines />Sample</button>
+              {studio.take && <button className="pill sample" disabled={loading} aria-pressed={!studio.isSample} onClick={studio.selectTake}><FileAudio />My clip</button>}
               <button className="pill" disabled={loading} onClick={studio.record}><Mic />Record</button>
               <button className="pill" title="Choose an audio file up to 30 seconds" disabled={loading} onClick={() => file.current?.click()}><ArrowUpFromLine />Upload</button>
               <input ref={file} hidden type="file" accept="audio/*" aria-label="Choose audio file" onChange={e => {
@@ -95,19 +121,36 @@ export function Studio({ active }: { active: boolean }) {
                 e.target.value = ''
               }} />
             </div>
-            <button className="icon download" onClick={studio.save} disabled={!ready} title="Download WAV" aria-label="Download WAV"><Download /></button>
+            <div className="exports">
+              <button className="pill add-pad" onClick={addToBoard} disabled={!ready} title="Add to soundboard" aria-label="Add to soundboard"><LayoutGridPlus /><span>Add to board</span></button>
+              <button className="icon download" onClick={studio.save} disabled={!ready} title="Download WAV" aria-label="Download WAV"><Download /></button>
+            </div>
           </div>
-          {clip && !studio.isSample && <div className="filename"><FileAudio /><span>{clip.name}</span></div>}
+          {clip && !studio.isSample && <div className="filename"><FileAudio /><span>{clip.name}</span>
+            <button disabled={loading} onClick={() => discardDialog.current?.showModal()}><Trash2 />Discard clip</button>
+          </div>}
         </>}
       </div>
     </section>
+    <dialog ref={discardDialog} aria-labelledby="discard-heading">
+      <section>
+        <h2 id="discard-heading">Discard my clip?</h2>
+        <p>This removes your clip from Voice studio. Copies on the soundboard stay until you remove them or reload the page.</p>
+        <button className="cancel" onClick={() => discardDialog.current?.close()}>Keep clip</button>
+        <button className="stop" onClick={() => { studio.discard(); discardDialog.current?.close() }}>Discard</button>
+      </section>
+    </dialog>
     <Notice message={studio.error} dismiss={() => studio.setError('')} />
+    {padNotice && <div className="notice added" role="status">
+      <span>{padNotice} <Link to="/" search={{ tab: 'soundboard' }}>Open soundboard</Link></span>
+      <button className="icon" aria-label="Dismiss soundboard message" onClick={() => setPadNotice('')}><X /></button>
+    </div>}
     <section className="effects" aria-labelledby="effects-heading">
       <div className="section-head">
         <h2 id="effects-heading">Voice effects</h2>
         <div className="actions">
-          <button role="switch" aria-checked={original} onClick={() => setOriginal(!original)}>
-            <span className="switch" /> Hear original
+          <button role="switch" aria-checked={original} aria-keyshortcuts="O" title="Compare with the original (O)" onClick={compare}>
+            <span className="switch" /> Hear original <kbd aria-hidden="true">O</kbd>
           </button>
           <button className="shuffle" onClick={() => choose(index + 1 + Math.floor(Math.random() * (presets.length - 1)))}><Shuffle />Shuffle</button>
         </div>
@@ -126,13 +169,17 @@ export function Studio({ active }: { active: boolean }) {
         <button className="reset" onClick={() => setTuning(defaults)}><RotateCcw /> Reset</button>
       </div>
       <div className="sliders">
-        <Slider label="Pitch" min={-12} max={12} unit=" st" value={tuning.pitch}
+        <Slider label="Pitch" {...pitchRange(preset)} unit=" st" value={tuning.pitch}
+          hint={preset.offset ? signed(tuning.pitch + preset.offset) + ' st total' : undefined}
           onChange={pitch => { setOriginal(false); setTuning({ ...tuning, pitch }) }} />
         <Slider label="Effect mix" max={100} unit="%" value={tuning.mix}
+          hint={tuning.mix < 100 ? (100 - tuning.mix) + '% original' : undefined}
           onChange={mix => { setOriginal(false); setTuning({ ...tuning, mix }) }} />
         <Slider label="Volume" max={150} unit="%" value={tuning.volume}
           onChange={volume => setTuning({ ...tuning, volume })} />
       </div>
+      <SavedTunings active={active && !recording} preset={preset} tuning={tuning} original={original}
+        choose={choose} compare={compare} />
     </section>
   </div>
 }
